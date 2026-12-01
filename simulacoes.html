@@ -69,7 +69,7 @@ nav{max-width:900px;margin:0 auto;display:flex;gap:10px 18px;flex-wrap:wrap}
 <div class="grp"><span>Máquinas de fluxo</span><div class="tabs"><a class="tab" href="#npsh" data-key="npsh">NPSH e cavitação</a><a class="tab" href="#bombas" data-key="bombas">Ponto de operação</a></div></div>
 <div class="grp"><span>Resistência dos materiais</span><div class="tabs"><a class="tab" href="#tracao" data-key="tracao">Ensaio de tração</a><a class="tab" href="#torcao" data-key="torcao">Torção</a><a class="tab" href="#flexao" data-key="flexao">Flexão de vigas</a><a class="tab" href="#vasos" data-key="vasos">Vasos de pressão</a><a class="tab" href="#mohr" data-key="mohr">Círculo de Mohr</a><a class="tab" href="#flambagem" data-key="flambagem">Flambagem</a><a class="tab" href="#impacto" data-key="impacto">Carga de impacto</a></div></div>
 <div class="grp"><span>Dinâmica</span><div class="tabs"><a class="tab" href="#biela" data-key="biela">Biela–manivela</a></div></div>
-<div class="grp"><span>Questões de prova</span><div class="tabs"><a class="tab" href="#questao10" data-key="questao10">Q10 · Tensões no engaste</a></div></div>
+<div class="grp"><span>Questões de prova</span><div class="tabs"><a class="tab" href="#questao10" data-key="questao10">Q10 · Tensões no engaste</a><a class="tab" href="#questao27" data-key="questao27">Q27 · Aceleração do pistão</a></div></div>
   </nav>
 </header>
 <main id="app">
@@ -1807,12 +1807,179 @@ nav{max-width:900px;margin:0 auto;display:flex;gap:10px 18px;flex-wrap:wrap}
   <p class="foot">Modelo de barra (Euler–Bernoulli + torção de eixo circular), material elástico. Tensões no engaste, sem concentração de tensão. Cortante pela fórmula elementar τ = VQ/(It) para seção circular. Convenção: tensões na face de normal +x; z para cima, y para dentro da figura.</p>
 </div>
 </section>
+<style>#sim-questao27 *{box-sizing:border-box}
+#sim-questao27 .wrap{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+#sim-questao27 header{text-align:center;display:flex;flex-direction:column;gap:6px}
+#sim-questao27 .eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+#sim-questao27 h1{font-family:var(--serif);font-weight:400;font-size:clamp(28px,5.4vw,42px);line-height:1.12;margin:0;text-wrap:balance}
+#sim-questao27 .assume{font-family:var(--serif);color:var(--muted);font-size:15px;margin:0;text-wrap:balance}
+#sim-questao27 .panel{background:var(--card);border:1px solid var(--line);border-radius:10px}
+#sim-questao27 .stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#sim-questao27 .stage figure{margin:0;padding:10px;min-width:0}
+#sim-questao27 .stage figure + figure{border-left:1px solid var(--line)}
+#sim-questao27 .stage figure.wide{grid-column:1/-1;border-left:0;border-bottom:1px solid var(--line)}
+#sim-questao27 .stage figcaption{font-family:var(--serif);font-size:16px;margin:0 4px 4px}
+#sim-questao27 .stage figcaption small{display:block;font-family:var(--sans);font-size:12px;color:var(--muted)}
+#sim-questao27 canvas{display:block;width:100%;height:auto;max-width:100%}
+#sim-questao27 .stagebar{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 12px;border-top:1px solid var(--line)}
+#sim-questao27 .status{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;padding:4px 12px;border-radius:999px;border:1.5px solid currentColor}
+#sim-questao27 .status .dot{width:9px;height:9px;border-radius:50%;background:currentColor}
+#sim-questao27 .status.ok{color:var(--ok)}
+#sim-questao27 .status.warn{color:var(--warn)}
+#sim-questao27 .status.bad{color:var(--bad)}
+#sim-questao27 button{font:inherit;font-size:13px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer}
+#sim-questao27 button:hover{border-color:var(--accent);color:var(--accent)}
+#sim-questao27 button:focus-visible,#sim-questao27 input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#sim-questao27 button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--card)}
+#sim-questao27 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#sim-questao27 .lab{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);width:100%}
+#sim-questao27 .eq{font-family:var(--serif);padding:14px;display:flex;flex-direction:column;gap:6px}
+#sim-questao27 .eq .big{font-size:clamp(18px,3.2vw,24px);text-align:center}
+#sim-questao27 .eq .mid2{font-size:clamp(15px,2.7vw,19px);text-align:center}
+#sim-questao27 .eq i{font-style:italic}
+#sim-questao27 .num{font-variant-numeric:tabular-nums}
+#sim-questao27 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;font-family:var(--sans);margin-top:4px}
+#sim-questao27 .tiles div{border:1px solid var(--line);border-radius:8px;padding:5px 8px;min-width:0}
+#sim-questao27 .tiles b{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500}
+#sim-questao27 .tiles span{font-family:var(--mono);font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#sim-questao27 .hint{font-family:var(--sans);font-size:14px;text-wrap:pretty;border-top:1px solid var(--line);padding-top:8px;margin-top:4px}
+#sim-questao27 .controls{padding:14px;display:flex;flex-direction:column;gap:14px}
+#sim-questao27 .sliders{display:grid;grid-template-columns:1fr 1fr;gap:12px 22px}
+#sim-questao27 .sl{display:flex;flex-direction:column;gap:2px;min-width:0}
+#sim-questao27 .sl label{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+#sim-questao27 .sl label output{font-family:var(--mono);font-size:13px;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap}
+#sim-questao27 .sl small{font-size:12px;color:var(--muted)}
+#sim-questao27 input[type=range]{width:100%;accent-color:var(--accent)}
+#sim-questao27 .notes{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#sim-questao27 .note{padding:14px 16px;min-width:0}
+#sim-questao27 .note h3{font-family:var(--serif);font-weight:600;font-size:18px;margin:0 0 6px}
+#sim-questao27 .note p,#sim-questao27 .note li{font-size:14px;margin:0}
+#sim-questao27 .note p + p{margin-top:6px}
+#sim-questao27 .note ul,#sim-questao27 .note ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:3px}
+#sim-questao27 .note .f{font-family:var(--serif);font-size:16px}
+#sim-questao27 .foot{font-size:12px;color:var(--muted);text-align:center;text-wrap:balance}
+@media (max-width:680px){#sim-questao27 .stage,#sim-questao27 .sliders,#sim-questao27 .notes{grid-template-columns:1fr}
+#sim-questao27 .stage figure + figure{border-left:0;border-top:1px solid var(--line)}
+#sim-questao27 .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#sim-questao27 #questao27-scene{aspect-ratio:640/360}
+#sim-questao27 #questao27-chart{aspect-ratio:640/220}
+#sim-questao27 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#sim-questao27 .step{border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0;display:flex;flex-direction:column;gap:6px}
+#sim-questao27 .step .n{font-family:var(--mono);font-size:12px;color:var(--accent);letter-spacing:.08em;text-transform:uppercase}
+#sim-questao27 .step h3{font-family:var(--serif);font-weight:600;font-size:18px;margin:0;line-height:1.25}
+#sim-questao27 .step p{margin:0;font-size:14px;text-wrap:pretty;font-family:var(--sans)}
+#sim-questao27 .step .f{font-family:var(--serif)}
+#sim-questao27 .step .f{font-family:var(--serif);font-size:17px;text-align:center;padding:4px 0}
+#sim-questao27 .step .v{font-family:var(--mono);font-size:13px;color:var(--muted);text-align:center}
+#sim-questao27 .alts{display:flex;flex-direction:column;gap:6px;font-size:14px}
+#sim-questao27 .alts div{display:grid;grid-template-columns:1.6em 1fr;gap:4px 10px;border:1px solid var(--line);border-radius:8px;padding:7px 12px}
+#sim-questao27 .alts div.ok{border-color:var(--ok);background:color-mix(in srgb, var(--ok) 10%, transparent)}
+#sim-questao27 .alts .mk{font-family:var(--mono);font-weight:600;grid-row:span 2}
+#sim-questao27 .alts .ok .mk{color:var(--ok)}
+#sim-questao27 .alts .no .mk{color:var(--bad)}
+#sim-questao27 .alts .why{grid-column:2;font-size:12.5px;color:var(--muted)}
+#sim-questao27 .big-ans{font-family:var(--serif);font-size:clamp(18px,3.2vw,24px);text-align:center;margin:0}
+#sim-questao27 .big-ans b{color:var(--ok)}
+@media (max-width:680px){#sim-questao27 .steps{grid-template-columns:1fr}}</style>
+<section class="sim" id="sim-questao27" hidden>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Questão de prova · CESGRANRIO/PETROBRAS 2014 · Dinâmica</div>
+    <h1>Manivela girando com ω constante.<br>Para onde acelera o pistão?</h1>
+    <p class="assume">Mecanismo manivela OA, biela AB e pistão B, no instante em que a manivela fica a 90° da biela.
+      Aperte "Girar", troque o sentido e veja que a resposta não muda.</p>
+  </header>
+
+  <section class="panel stage">
+    <figure class="wide">
+      <figcaption>O mecanismo<small id="questao27-cap"></small></figcaption>
+      <canvas id="questao27-scene" aria-label="Mecanismo manivela-biela-pistão com vetores de velocidade e aceleração"></canvas>
+    </figure>
+    <figure class="wide" style="border-bottom:0">
+      <figcaption>Aceleração do pistão numa volta completa<small>linha vermelha: aceleração · cinza: velocidade · os dois pontos marcados são as posições com manivela ⟂ biela</small></figcaption>
+      <canvas id="questao27-chart" aria-label="Gráfico da aceleração e da velocidade do pistão ao longo de uma volta"></canvas>
+    </figure>
+    <div class="stagebar">
+      <span id="questao27-status" class="status ok"><span class="dot"></span><span id="questao27-statusTxt"></span></span>
+      <div class="row">
+        <button id="questao27-bGo">Ir para a posição da questão</button>
+        <button id="questao27-bPlay">Girar</button>
+        <button data-d="1">Anti-horário ↺</button><button data-d="-1">Horário ↻</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel eq">
+    <p class="big-ans">Resposta: <b>E</b>. O pistão acelera da direita para a esquerda, seja qual for o sentido da rotação.</p>
+    <div class="steps">
+      <div class="step">
+        <span class="n">Passo 1</span>
+        <h3>ω constante não zera a aceleração</h3>
+        <p>O pino A anda em círculo. Mesmo com ω constante, ele tem aceleração centrípeta apontando para O. O pistão também não anda com velocidade constante: ele para nos extremos e acelera no meio.</p>
+        <p class="f"><i>a</i><sub>A</sub> = <i>ω</i>²·<i>OA</i> (para o centro O)</p>
+        <p class="v" id="questao27-v1"></p>
+      </div>
+      <div class="step">
+        <span class="n">Passo 2</span>
+        <h3>Olhe ao longo da biela</h3>
+        <p>Nesta posição, a aceleração de A (para O) é perpendicular à biela, então não contribui na direção da biela. Ao longo dela sobra só a parte centrípeta do giro da biela, ω<sub>AB</sub>²·AB, que aponta de B para A, ou seja, puxa o pistão para a esquerda.</p>
+        <p class="f"><i>a</i><sub>B</sub>·cos <i>φ</i> = −<i>ω</i><sub>AB</sub>²·<i>AB</i></p>
+        <p class="v" id="questao27-v2"></p>
+      </div>
+      <div class="step">
+        <span class="n">Passo 3</span>
+        <h3>O sentido da rotação não importa</h3>
+        <p>As velocidades angulares aparecem ao quadrado (ω², ω<sub>AB</sub>²). Girar ao contrário troca o sinal de ω, mas não de ω². A velocidade do pistão inverte; a aceleração, não.</p>
+        <p class="f">(−<i>ω</i>)² = <i>ω</i>²</p>
+        <p class="v" id="questao27-v3"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel controls">
+    <div class="lab">Conferindo cada alternativa (no instante da questão, nos dois sentidos)</div>
+    <div class="alts" id="questao27-alts"></div>
+    <div class="sliders">
+      <div class="sl"><label for="questao27-sL"><span>Comprimento da biela AB (em vezes OA)</span> <output id="questao27-oL"></output></label>
+        <input id="questao27-sL" type="range" min="1.5" max="5" step="0.05"><small>mude à vontade: a aceleração continua para a esquerda</small></div>
+      <div class="sl"><label for="questao27-sW"><span>Velocidade angular da manivela, <i>ω</i></span> <output id="questao27-oW"></output></label>
+        <input id="questao27-sW" type="range" min="2" max="30" step="1"><small>a aceleração cresce com ω²</small></div>
+    </div>
+  </section>
+
+  <section class="notes">
+    <div class="panel note">
+      <h3>Por que A e B estão erradas</h3>
+      <p>Velocidade angular constante só garante aceleração tangencial zero na manivela (α = 0). A aceleração centrípeta ω²r continua existindo, e a biela tem sua própria rotação variável. A manivela ⟂ biela é a posição de velocidade quase máxima do pistão, não de aceleração zero.</p>
+    </div>
+    <div class="panel note">
+      <h3>Por que C e D estão erradas</h3>
+      <p>Girando no sentido anti-horário, o pistão vai para a esquerda e acelera para a esquerda: está ganhando velocidade (mesmo sentido, o que contradiz a D). No sentido horário, vai para a direita e acelera para a esquerda: está freando (sentidos opostos, o que contradiz a C).</p>
+    </div>
+    <div class="panel note">
+      <h3>A conta completa, se cair numérica</h3>
+      <p class="f"><i>a</i><sub>B</sub> = <i>a</i><sub>A</sub> + <i>α</i><sub>AB</sub> × <i>r</i><sub>B/A</sub> − <i>ω</i><sub>AB</sub>² <i>r</i><sub>B/A</sub></p>
+      <p>Projetando na direção da biela, o termo com α<sub>AB</sub> some (é perpendicular à biela) e a<sub>A</sub> também some (nesta posição é perpendicular à biela). Por isso a questão sai sem fazer conta.</p>
+    </div>
+    <div class="panel note">
+      <h3>Para guardar</h3>
+      <ul>
+        <li>Pontos mortos: velocidade do pistão zero, aceleração máxima.</li>
+        <li>Manivela ⟂ biela: velocidade ≈ máxima, aceleração para o lado de O.</li>
+        <li>Aceleração depende de ω², nunca do sentido de giro.</li>
+      </ul>
+    </div>
+  </section>
+
+  <p class="foot">Modelo: mecanismo centrado, corpos rígidos, ω constante. OA = 100 mm; posição do pistão x = R cos θ + √(L² − R² sen²θ), velocidade e aceleração por derivação exata. Na posição da questão, tg θ = L/R e a_B = −ω_AB²·L/cos φ. Movimento na tela em câmera lenta.</p>
+</div>
+</section>
 </main>
 <p class="sim-foot">Modelos didáticos para estudo. Cada simulação descreve suas hipóteses no rodapé.</p>
 
 <script>
 const Hub = (() => {
-  const KEYS = ["npsh", "bombas", "tracao", "torcao", "flexao", "vasos", "mohr", "flambagem", "impacto", "biela", "questao10"];
+  const KEYS = ["npsh", "bombas", "tracao", "torcao", "flexao", "vasos", "mohr", "flambagem", "impacto", "biela", "questao10", "questao27"];
   const active = {}, pending = {};
   const fix = (key, sel) => sel.replace(/#([A-Za-z][\w-]*)/g, (m, id) => '#' + key + '-' + id);
   function doc(key) {
@@ -5580,5 +5747,258 @@ loop((dt, doText) => {
 })();
 
 })(Hub.doc("questao10"), Hub.raf("questao10"));
+/* ===== Q27 · Aceleração do pistão ===== */
+(function (document, requestAnimationFrame) {
+
+(() => {
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const fmt = (x, d = 1) => x.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const $ = id => document.getElementById(id);
+const DEG = Math.PI / 180;
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const C = {};
+function readTokens() {
+  const cs = getComputedStyle(document.documentElement);
+  ['paper','card','ink','muted','line','grid','accent','steel','steeldark','beam','comp','tens','green','violet','amber','ok','warn','bad']
+    .forEach(k => C[k] = cs.getPropertyValue('--' + k).trim());
+}
+readTokens();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readTokens);
+new MutationObserver(readTokens).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
+function setup(id, W, H) {
+  const cv = $(id), ctx = cv.getContext('2d'), o = { cv, ctx, W, H };
+  o.fit = () => {
+    const w = cv.clientWidth; if (!w) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5), pw = Math.round(w * dpr);
+    if (cv.width !== pw) { cv.width = pw; cv.height = Math.round(w * H / W * dpr); }
+    const k = cv.width / W; ctx.setTransform(k, 0, 0, k, 0, 0);
+    ctx.fillStyle = C.card; ctx.fillRect(0, 0, W, H);
+  };
+  o.pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
+  return o;
+}
+const FS = '"IBM Plex Sans", system-ui, sans-serif', FM = '"IBM Plex Mono", ui-monospace, monospace', FSER = '"STIX Two Text", Cambria, serif';
+function text(ctx, s, x, y, col, size = 13, align = 'left', font = FS, weight = '') {
+  ctx.fillStyle = col; ctx.font = `${weight} ${size}px ${font}`; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(s, x, y);
+}
+function arrow(ctx, x1, y1, x2, y2, col, w = 2, head = 8) {
+  ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = w;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  const a = Math.atan2(y2 - y1, x2 - x1);
+  ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - head * Math.cos(a - 0.42), y2 - head * Math.sin(a - 0.42)); ctx.lineTo(x2 - head * Math.cos(a + 0.42), y2 - head * Math.sin(a + 0.42)); ctx.closePath(); ctx.fill();
+}
+function expo(v) { if (v <= 0) return '0'; const e = Math.floor(Math.log10(v)), m = v / 10 ** e; return fmt(m, 2) + '×10' + String(e).replace('-', '⁻').split('').map(c => '⁰¹²³⁴⁵⁶⁷⁸⁹'[+c] ?? c).join(''); }
+function setStatus(cls, msg) { $('status').className = 'status ' + cls; $('statusTxt').textContent = msg; }
+// eixos de gráfico: retorna mapeadores X, Y
+function axes(ctx, W, H, o) {
+  const L = o.L ?? 46, R = o.R ?? 12, T = o.T ?? 14, B = o.B ?? 32;
+  const X = v => L + (W - L - R) * (v - o.x0) / (o.x1 - o.x0), Y = v => T + (H - T - B) * (1 - (v - o.y0) / (o.y1 - o.y0));
+  ctx.strokeStyle = C.grid; ctx.lineWidth = 1; ctx.font = `11px ${FM}`; ctx.fillStyle = C.muted; ctx.textBaseline = 'middle';
+  ctx.textAlign = 'right';
+  for (let v = o.y0; v <= o.y1 + 1e-9; v += o.ys) { ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(W - R, Y(v)); ctx.stroke(); ctx.fillStyle = C.muted; ctx.fillText(o.yf ? o.yf(v) : fmt(v, 0), L - 5, Y(v)); }
+  ctx.textAlign = 'center';
+  for (let v = o.x0; v <= o.x1 + 1e-9; v += o.xs) { ctx.fillStyle = C.muted; ctx.fillText(o.xf ? o.xf(v) : fmt(v, 0), X(v), H - B + 13); }
+  if (o.xl) text(ctx, o.xl, W - R, H - 7, C.muted, 11, 'right');
+  if (o.yl) text(ctx, o.yl, L + 4, T + 2, C.muted, 10, 'left', FM);
+  return { X, Y, L, R, T, B, clip: () => { ctx.save(); ctx.beginPath(); ctx.rect(L, T, W - L - R, H - T - B); ctx.clip(); } };
+}
+function loop(fn) { let last = performance.now(), tt = 0; const f = now => { const dt = Math.min(0.05, (now - last) / 1000); last = now; tt -= dt; const doText = tt <= 0; if (doText) tt = 0.12; fn(dt, doText); requestAnimationFrame(f); }; requestAnimationFrame(f); }
+function bindRange(id, obj, key, onChange) { $(id).addEventListener('input', e => { obj[key] = +e.target.value; onChange && onChange(); }); }
+function bindGroup(attr, obj, key, onChange) { document.querySelectorAll(`[data-${attr}]`).forEach(b => b.addEventListener('click', () => { obj[key] = b.dataset[attr]; onChange && onChange(); })); }
+function pressGroup(attr, val) { document.querySelectorAll(`button[data-${attr}]`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset[attr] === String(val)))); }
+const MB = 0.6, IO = 0.02;   // massa da biela (kg) e inércia manivela+volante (kg·m²)
+function compute(p, thOverride) {
+  const th = thOverride ?? p.theta, R = p.R, L = p.L, w = p.omega, al = p.alpha;
+  const lam = R / L, s = Math.sin(th), c = Math.cos(th);
+  const S = Math.sqrt(L * L - R * R * s * s);
+  const sphi = lam * s, cphi = S / L, phi = Math.asin(sphi);
+  const xC = R * c + S;
+  const s2 = Math.sin(2 * th), c2 = Math.cos(2 * th);
+  const x1 = -R * s - R * R * s * c / S;
+  const x2 = -R * c - (R * R * c2 / S + R ** 4 * s2 * s2 / (4 * S ** 3));
+  const vC = x1 * w, aC = x2 * w * w + x1 * al;
+  const vCh = -w * R * (s + lam / 2 * s2), aCh = -w * w * R * (c + lam * c2);
+  const phi1 = lam * c / cphi;                                   // dφ/dθ
+  const phi2 = lam * s * (lam * lam - 1) / cphi ** 3;            // d²φ/dθ²
+  const wBC = -phi1 * w, aBC = -(phi2 * w * w + phi1 * al);      // biela (ψ = −φ)
+  const B = [R * c, R * s], C = [xC, 0];
+  const vB = [-w * R * s, w * R * c];
+  const aB = [-al * R * s - w * w * R * c, al * R * c - w * w * R * s];
+  const aBt = al * R, aBn = w * w * R;
+  const vCB = [vC - vB[0], -vB[1]];                              // = ω_BC × r_C/B
+  const G = [(B[0] + C[0]) / 2, B[1] / 2], vG = [(vB[0] + vC) / 2, vB[1] / 2];
+  // centro instantâneo da biela
+  const ciInf = Math.abs(c) < 0.02;
+  const CI = ciInf ? null : [xC, xC * Math.tan(th)];
+  const rB_CI = CI ? Math.hypot(CI[0] - B[0], CI[1] - B[1]) : Infinity, rC_CI = CI ? Math.abs(CI[1]) : Infinity;
+  // forças e potência (quase estático)
+  const FBC = p.F / cphi;
+  const T = p.F * R * Math.sin(th + phi) / cphi;                 // torque que a força do gás exerce na manivela
+  const Pfv = p.F * Math.abs(vC), Ptw = Math.abs(T * w);
+  const Fin = p.mp * aC;
+  // energia cinética
+  const IG = MB * L * L / 12;
+  const KEo = 0.5 * IO * w * w, KEp = 0.5 * p.mp * vC * vC, KEbt = 0.5 * MB * (vG[0] ** 2 + vG[1] ** 2), KEbr = 0.5 * IG * wBC * wBC;
+  return { th, R, L, w, al, lam, s, c, S, phi, sphi, cphi, xC, x1, x2, vC, aC, vCh, aCh, wBC, aBC, B, C, vB, aB, aBt, aBn, vCB, G, vG,
+    ciInf, CI, rB_CI, rC_CI, FBC, T, Pfv, Ptw, Fin, KEo, KEp, KEbt, KEbr, KE: KEo + KEp + KEbt + KEbr };
+}
+/* ---------- estado ---------- */
+const R = 0.1;
+const P = { k: 1.6, w: 10, dir: 1 };
+const S = { ...P };
+let theta = 0, play = false, gotoTh = null, visTime = 0;
+const thQ = () => Math.atan(P.k);          // manivela ⟂ biela: tg θ = L/R
+function sync() {
+  $('sL').value = P.k; $('sW').value = P.w;
+  $('oL').textContent = 'AB = ' + fmt(P.k, 2) + ' × OA = ' + fmt(P.k * 100, 0) + ' mm';
+  $('oW').textContent = P.w + ' rad/s';
+  pressGroup('d', P.dir);
+  $('bPlay').textContent = play ? 'Pausar' : 'Girar';
+  $('bPlay').setAttribute('aria-pressed', String(play));
+}
+bindRange('sL', P, 'k', () => { if (!play) gotoTh = thQ(); sync(); });
+bindRange('sW', P, 'w', sync);
+document.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => { P.dir = +b.dataset.d; sync(); }));
+$('bPlay').addEventListener('click', () => { play = !play; gotoTh = null; sync(); });
+$('bGo').addEventListener('click', () => { play = false; gotoTh = thQ(); sync(); });
+gotoTh = thQ(); theta = thQ(); sync();
+
+const SC = setup('scene', 640, 360), CH = setup('chart', 640, 220);
+const atQ = th => Math.abs(Math.cos(th - thQ())) > 0.9995 && Math.sin(th) > 0;   // perto da posição da figura
+
+function drawBar(ctx, x1, y1, x2, y2, w, col) {
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = C.steeldark; ctx.lineWidth = w + 3; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke();
+}
+function pin(ctx, x, y) { ctx.fillStyle = C.card; ctx.strokeStyle = C.steeldark; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.stroke(); }
+
+function drawScene(r) {
+  SC.fit(); const ctx = SC.ctx, W = SC.W, H = SC.H;
+  const L = r.L, k = Math.min(430 / (R + L), 175 / R), Ox = 120, Oy = 285;
+  const X = x => Ox + x * k, Y = y => Oy - y * k;
+  const Ax = X(r.B[0]), Ay = Y(r.B[1]), Bx = X(r.xC), By = Oy;
+  // chão e guia
+  ctx.strokeStyle = C.steeldark; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(Ox - 40, Oy + 22); ctx.lineTo(Ox + 30, Oy + 22); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(X(L - R) - 50, Oy + 22); ctx.lineTo(X(L + R) + 60, Oy + 22); ctx.stroke();
+  ctx.lineWidth = 1; ctx.beginPath();
+  for (let x = Ox - 38; x < Ox + 30; x += 8) { ctx.moveTo(x, Oy + 22); ctx.lineTo(x - 6, Oy + 30); }
+  for (let x = X(L - R) - 48; x < X(L + R) + 60; x += 8) { ctx.moveTo(x, Oy + 22); ctx.lineTo(x - 6, Oy + 30); }
+  ctx.stroke();
+  // trajetória do pino A
+  ctx.setLineDash([4, 5]); ctx.strokeStyle = C.muted; ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.arc(Ox, Oy, R * k, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+  // suporte de O
+  ctx.fillStyle = C.beam; ctx.strokeStyle = C.steeldark; ctx.lineWidth = 2; ctx.fillRect(Ox - 14, Oy - 8, 28, 30); ctx.strokeRect(Ox - 14, Oy - 8, 28, 30);
+  // pistão
+  const pw = 70, ph = 46;
+  ctx.fillStyle = C.beam; ctx.strokeStyle = C.steeldark; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(Bx - pw / 2, By - ph / 2, pw, ph, 8) : ctx.rect(Bx - pw / 2, By - ph / 2, pw, ph); ctx.fill(); ctx.stroke();
+  // barras
+  drawBar(ctx, Ox, Oy, Ax, Ay, 12, C.beam);
+  drawBar(ctx, Ax, Ay, Bx, By, 12, C.beam);
+  pin(ctx, Ox, Oy); pin(ctx, Ax, Ay); pin(ctx, Bx, By);
+  text(ctx, 'O', Ox - 30, Oy, C.ink, 17, 'center', FSER, 'italic');
+  text(ctx, 'A', Ax, Ay - 22, C.ink, 17, 'center', FSER, 'italic');
+  text(ctx, 'B', Bx + pw / 2 + 14, By, C.ink, 17, 'center', FSER, 'italic');
+  // marca de 90°
+  const q = atQ(r.th);
+  if (q) {
+    const u1 = [(Ox - Ax), (Oy - Ay)], u2 = [(Bx - Ax), (By - Ay)];
+    const n1 = Math.hypot(...u1), n2 = Math.hypot(...u2), s = 16;
+    const p1 = [Ax + u1[0] / n1 * s, Ay + u1[1] / n1 * s], p2 = [Ax + u2[0] / n2 * s, Ay + u2[1] / n2 * s];
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p1[0] + p2[0] - Ax, p1[1] + p2[1] - Ay); ctx.lineTo(p2[0], p2[1]); ctx.stroke();
+    text(ctx, '90°', Ax + 6, Ay + 34, C.ink, 13, 'left', FM, '600');
+  }
+  // seta de giro em O
+  ctx.strokeStyle = C.accent; ctx.lineWidth = 2; const rr = 34;
+  const a0 = -2.4, a1 = -0.7; ctx.beginPath(); ctx.arc(Ox, Oy, rr, a0, a1); ctx.stroke();
+  const ae = P.dir > 0 ? a0 : a1, ex = Ox + rr * Math.cos(ae), ey = Oy + rr * Math.sin(ae);
+  const tx = P.dir > 0 ? Math.sin(ae) : -Math.sin(ae), ty = P.dir > 0 ? -Math.cos(ae) : Math.cos(ae);
+  arrow(ctx, ex - tx * 10, ey - ty * 10, ex + tx * 2, ey + ty * 2, C.accent, 2, 8);
+  text(ctx, 'ω ' + (P.dir > 0 ? '↺' : '↻'), Ox - 52, Oy - 40, C.accent, 15, 'center', FSER, 'italic');
+
+  // vetores
+  const aRef = r.w * r.w * R * (1 + r.lam), as = 95 / aRef;
+  const vRef = Math.abs(r.w) * R * (1 + r.lam / 2), vs = 70 / vRef;
+  // velocidade do pistão (verde) acima do bloco
+  const yv = By - ph / 2 - 16;
+  if (Math.abs(r.vC) * vs > 3) { arrow(ctx, Bx, yv, Bx + r.vC * vs, yv, C.green, 3, 10); text(ctx, 'v', Bx + r.vC * vs + (r.vC > 0 ? 8 : -8), yv - 2, C.green, 16, r.vC > 0 ? 'left' : 'right', FSER, 'italic'); }
+  // aceleração do pistão (vermelho) abaixo da guia
+  const ya = By + ph / 2 + 22;
+  if (Math.abs(r.aC) * as > 3) { arrow(ctx, Bx, ya, Bx + r.aC * as, ya, C.tens, 3.5, 11); text(ctx, 'a', Bx + r.aC * as + (r.aC > 0 ? 8 : -8), ya, C.tens, 16, r.aC > 0 ? 'left' : 'right', FSER, 'italic'); }
+  if (q) {
+    // passo 1: aceleração de A para O
+    const an = r.w * r.w * R * as, ux = (Ox - Ax) / Math.hypot(Ox - Ax, Oy - Ay), uy = (Oy - Ay) / Math.hypot(Ox - Ax, Oy - Ay);
+    arrow(ctx, Ax, Ay, Ax + ux * an, Ay + uy * an, C.amber, 2.6, 9);
+    text(ctx, 'a_A = ω²·OA', Ax + ux * an - 8, Ay + uy * an + 12, C.amber, 12, 'right', FM, '600');
+    // passo 2: componente ao longo da biela, de B para A
+    const tl = r.wBC * r.wBC * L * as, tx = (Ax - Bx) / Math.hypot(Ax - Bx, Ay - By), ty = (Ay - By) / Math.hypot(Ax - Bx, Ay - By);
+    ctx.setLineDash([6, 4]); arrow(ctx, Bx, By, Bx + tx * tl, By + ty * tl, C.violet, 2.4, 9); ctx.setLineDash([]);
+    text(ctx, 'ω_AB²·AB', Bx + tx * tl - 6, By + ty * tl - 10, C.violet, 12, 'right', FM, '600');
+    text(ctx, 'ao longo da biela, a_A não aparece (é ⟂ à biela)', W / 2, 22, C.muted, 12, 'center');
+  }
+  text(ctx, 'v do pistão', W - 12, H - 30, C.green, 11, 'right', FS, '600');
+  text(ctx, 'a do pistão', W - 12, H - 14, C.tens, 11, 'right', FS, '600');
+  $('cap').textContent = `OA = 100 mm · AB = ${fmt(P.k * 100, 0)} mm · ω = ${P.w} rad/s ${P.dir > 0 ? 'anti-horário' : 'horário'} · θ = ${fmt(((r.th / DEG) % 360 + 360) % 360, 0)}°`;
+}
+
+function drawChart(r) {
+  CH.fit(); const ctx = CH.ctx, W = CH.W, H = CH.H;
+  const lam = r.lam, amax = 1 + lam;
+  const ax = axes(ctx, W, H, { x0: 0, x1: 360, xs: 90, y0: -2, y1: 2, ys: 1, xl: 'θ (graus)', yl: 'a / ω²R', yf: v => fmt(v, 1), B: 30, L: 44 });
+  const { X, Y } = ax; ax.clip();
+  ctx.strokeStyle = C.muted; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(360), Y(0)); ctx.stroke();
+  const pts = th => compute({ R, L: r.L, omega: r.w, alpha: 0, F: 0, mp: 1 }, th);
+  ctx.strokeStyle = C.steel; ctx.lineWidth = 1.6; ctx.beginPath();
+  for (let i = 0; i <= 180; i++) { const th = i * 2 * DEG, q = pts(th), v = q.vC / (Math.abs(r.w) * R); i ? ctx.lineTo(X(i * 2), Y(v)) : ctx.moveTo(X(i * 2), Y(v)); }
+  ctx.stroke();
+  ctx.strokeStyle = C.tens; ctx.lineWidth = 2.6; ctx.beginPath();
+  for (let i = 0; i <= 180; i++) { const th = i * 2 * DEG, q = pts(th), a = q.aC / (r.w * r.w * R); i ? ctx.lineTo(X(i * 2), Y(a)) : ctx.moveTo(X(i * 2), Y(a)); }
+  ctx.stroke(); ctx.restore();
+  // posições da questão
+  [thQ(), 2 * Math.PI - thQ()].forEach((th, i) => {
+    const q = pts(th), a = q.aC / (r.w * r.w * R);
+    ctx.fillStyle = C.tens; ctx.beginPath(); ctx.arc(X(th / DEG), Y(a), 5, 0, Math.PI * 2); ctx.fill();
+    text(ctx, i ? '⟂ (embaixo)' : 'posição da figura', X(th / DEG), Y(a) + 16, C.tens, 11, 'center', FS, '600');
+  });
+  text(ctx, 'acima de 0: para a direita · abaixo de 0: para a esquerda', X(180), ax.T + 8, C.muted, 11, 'center');
+  // θ atual
+  const d = ((r.th / DEG) % 360 + 360) % 360;
+  ctx.setLineDash([4, 4]); ctx.strokeStyle = C.ink; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(d), ax.T); ctx.lineTo(X(d), H - ax.B); ctx.stroke(); ctx.setLineDash([]);
+}
+
+function updateText(r) {
+  const q = atQ(r.th), Lm = r.L;
+  const rq = th => compute({ R, L: Lm, omega: P.dir * S.w, alpha: 0, F: 0, mp: 1 }, th);
+  const at = rq(thQ()), ccw = compute({ R, L: Lm, omega: S.w, alpha: 0, F: 0, mp: 1 }, thQ()), cw = compute({ R, L: Lm, omega: -S.w, alpha: 0, F: 0, mp: 1 }, thQ());
+  $('v1').textContent = `aqui: ω²·OA = ${fmt(S.w * S.w * R, 1)} m/s², mas a do pistão ≠ 0`;
+  $('v2').textContent = `ω_AB = ${fmt(Math.abs(at.wBC), 2)} rad/s → a_B = −${fmt(at.wBC ** 2 * Lm, 2)}/${fmt(at.cphi, 3)} = ${fmt(at.aC, 2)} m/s²`;
+  $('v3').textContent = `anti-horário: ${fmt(ccw.aC, 2)} m/s² · horário: ${fmt(cw.aC, 2)} m/s²`;
+  const side = v => v > 0 ? 'direita' : 'esquerda';
+  const alts = [
+    ['A', 'módulo igual a zero, porque a manivela é perpendicular à biela', false, `|a| = ${fmt(Math.abs(at.aC), 2)} m/s², não é zero`],
+    ['B', 'módulo igual a zero, porque a velocidade da manivela é constante', false, 'ω constante zera só a parte tangencial; a centrípeta continua'],
+    ['C', 'mesmo sentido da velocidade do pistão, se a rotação for horária', false, `horário: v para a ${side(cw.vC)}, a para a ${side(cw.aC)} → sentidos opostos (o pistão freia)`],
+    ['D', 'sentido oposto ao da velocidade, se a rotação for anti-horária', false, `anti-horário: v para a ${side(ccw.vC)}, a para a ${side(ccw.aC)} → mesmo sentido (o pistão acelera)`],
+    ['E', 'da direita para a esquerda, independentemente do sentido da rotação', ccw.aC < 0 && cw.aC < 0, 'nos dois sentidos a aceleração aponta para a esquerda (para o lado de O)']
+  ];
+  $('alts').innerHTML = alts.map(([L, t, ok, why]) => `<div class="${ok ? 'ok' : 'no'}"><span class="mk">${ok ? '✓' : '✗'}</span><span><b>${L})</b> ${t}</span><span class="why">${why}</span></div>`).join('');
+  if (q) setStatus('ok', `Posição da questão: a aponta para a esquerda (${fmt(r.aC, 2)} m/s²) e v para a ${side(r.vC)}`);
+  else setStatus('warn', `θ = ${fmt(((r.th / DEG) % 360 + 360) % 360, 0)}°: pistão indo para a ${side(r.vC)}, ${r.vC * r.aC > 0 ? 'acelerando' : 'freando'}`);
+}
+
+loop((dt, doText) => {
+  const k = Math.min(1, dt * 6);
+  S.k += (P.k - S.k) * k; S.w += (P.w - S.w) * k; S.dir = P.dir;
+  if (play) theta += P.dir * dt * (reduceMotion ? 0.35 : 1.1);
+  else if (gotoTh !== null) { let d = Math.atan2(Math.sin(gotoTh - theta), Math.cos(gotoTh - theta)); theta += d * Math.min(1, dt * 5); if (Math.abs(d) < 1e-4) { theta = gotoTh; } }
+  const r = compute({ R, L: R * S.k, omega: S.dir * S.w, alpha: 0, F: 0, mp: 1 }, ((theta % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI));
+  drawScene(r); drawChart(r);
+  if (doText) updateText(r);
+});
+})();
+
+})(Hub.doc("questao27"), Hub.raf("questao27"));
 Hub.start();
 </script>
