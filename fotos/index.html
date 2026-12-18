@@ -155,6 +155,17 @@ select{font:inherit;padding:8px;border-radius:10px;border:1px solid var(--line);
   </div>
 </div>
 <div class="camflash" id="camFlash"></div>
+<div class="modal" id="camErr" style="align-items:center;justify-content:center;padding:20px">
+  <div class="card" style="max-width:420px;width:100%">
+    <b style="font-size:17px">Câmera rápida indisponível</b>
+    <p id="ceMsg" style="margin:10px 0"></p>
+    <p id="ceTech" class="note" style="font-size:11px;word-break:break-all"></p>
+    <button class="btn primary" id="ceSys" style="text-align:center;justify-content:center">📷 Usar câmera do sistema agora</button>
+    <button class="btn" id="ceRetry" style="text-align:center;justify-content:center">↻ Tentar de novo</button>
+    <button class="btn" id="ceClose" style="text-align:center;justify-content:center">Fechar</button>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 <div class="busy" id="busy"><div id="busyTxt">Aguarde…</div></div>
 
@@ -476,14 +487,47 @@ const cam = {open:false, stream:null, track:null, code:null, subs:[], i:0, queue
 function camSupported(){ return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && window.isSecureContext; }
 function nativeCam(code, sub){ target = {code, sub}; const inp=$('camIn'); inp.value=''; inp.click(); }
 
+function camErrorText(e){
+  const where = location.protocol==='file:' || location.protocol==='content:' ? 'O app foi aberto como ARQUIVO. ' : '';
+  if (!window.isSecureContext || location.protocol==='file:' || location.protocol==='content:')
+    return where + 'A câmera rápida só funciona com o app aberto pelo LINK https publicado (ex.: Cloudflare Pages) no Chrome, ou instalado a partir desse link.';
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
+    return 'Este navegador não permite câmera dentro de páginas. Abra o link no Google Chrome (não no visualizador de arquivos nem dentro de outro app).';
+  const n = e && e.name;
+  if (n==='NotAllowedError' || n==='SecurityError' || n==='NotSupportedError')
+    return 'O acesso à câmera foi BLOQUEADO. No Chrome: toque no cadeado (ou ⓘ) ao lado do endereço → Permissões → Câmera → Permitir. Se estiver dentro de outro app (WhatsApp, Claude, visualizador), abra o link direto no Chrome.';
+  if (n==='NotReadableError' || n==='AbortError' || n==='TrackStartError')
+    return 'A câmera está em uso por outro app. Feche a câmera/outros apps e tente de novo.';
+  if (n==='NotFoundError' || n==='OverconstrainedError')
+    return 'Nenhuma câmera compatível encontrada.';
+  return 'Erro: ' + (n||'') + ' ' + ((e && e.message) || '');
+}
+function camError(code, sub, e){
+  $('ceMsg').textContent = camErrorText(e);
+  $('ceTech').textContent = `Detalhe técnico: ${(e&&e.name)||'sem acesso à API'} · ${location.protocol}//${location.host||'(arquivo)'} · seguro=${window.isSecureContext}`;
+  $('camErr').classList.add('on');
+  $('ceSys').onclick = ()=>{ $('camErr').classList.remove('on'); nativeCam(code, sub); };
+  $('ceRetry').onclick = ()=>{ $('camErr').classList.remove('on'); openCam(code, sub); };
+  $('ceClose').onclick = ()=>$('camErr').classList.remove('on');
+}
 async function openCam(code, sub){
-  if (settings.camMode === 'sistema' || !camSupported()) return nativeCam(code, sub);
-  try{
-    cam.stream = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{ideal:'environment'}, width:{ideal:4096}, height:{ideal:3072}}});
-  }catch(e){
-    toast('Câmera rápida indisponível – usando a câmera do sistema', 3000);
-    return nativeCam(code, sub);
+  if (settings.camMode === 'sistema') return nativeCam(code, sub);
+  if (!camSupported()) return camError(code, sub, null);
+  busy(true, 'Abrindo câmera…');
+  // tenta da maior resolução para a menor: alguns celulares recusam resoluções altas
+  const tries = [
+    {facingMode:{ideal:'environment'}, width:{ideal:4096}, height:{ideal:3072}},
+    {facingMode:{ideal:'environment'}, width:{ideal:1920}, height:{ideal:1080}},
+    {facingMode:{ideal:'environment'}},
+    true
+  ];
+  let lastErr = null;
+  for (const video of tries){
+    try{ cam.stream = await navigator.mediaDevices.getUserMedia({audio:false, video}); lastErr = null; break; }
+    catch(e){ lastErr = e; if (e && (e.name==='NotAllowedError' || e.name==='SecurityError' || e.name==='NotSupportedError')) break; }
   }
+  busy(false);
+  if (lastErr || !cam.stream) return camError(code, sub, lastErr);
   const a = byCode[code];
   cam.code = code; cam.subs = [...a.subs].sort((x,y)=>x.localeCompare(y)); cam.i = Math.max(0, cam.subs.indexOf(sub));
   cam.track = cam.stream.getVideoTracks()[0]; cam.torch = false;
