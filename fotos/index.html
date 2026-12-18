@@ -79,6 +79,30 @@ select{font:inherit;padding:8px;border-radius:10px;border:1px solid var(--line);
 .pend-asset{font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;gap:8px;cursor:pointer}
 .chips{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
 .chips span{background:var(--orangebg);color:var(--orange);font-weight:700;font-size:12.5px;border-radius:8px;padding:4px 8px}
+
+/* ===== câmera contínua ===== */
+.camv{position:fixed;inset:0;background:#000;z-index:25;display:none;flex-direction:column;color:#fff}
+.camv.on{display:flex}
+.camv video{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}
+.camtop{display:flex;align-items:center;gap:8px;padding:10px;padding-top:max(10px,env(safe-area-inset-top));background:rgba(0,0,0,.55)}
+.camtop .ct{flex:1;min-width:0}
+.camtop .ct b{font-size:17px;display:block}
+.camtop .ct small{display:block;font-size:12.5px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cbtn{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:12px;min-width:44px;height:44px;font-size:18px;font-weight:700;padding:0 12px}
+.cbtn.on{background:#facc15;color:#000}
+.cambot{padding:12px 14px;padding-bottom:max(14px,env(safe-area-inset-bottom));background:rgba(0,0,0,.55)}
+.camnav{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.camnav .sub{flex:1;text-align:center;font-weight:700;font-size:14px}
+.camrow{display:flex;align-items:center;justify-content:space-between}
+.camthumb{width:58px;height:58px;border-radius:10px;background:#222 center/cover no-repeat;border:2px solid #fff;position:relative}
+.camthumb span{position:absolute;right:-8px;top:-8px;background:var(--blue);color:#fff;border-radius:12px;font-size:12px;font-weight:700;padding:1px 7px}
+.shutter{width:78px;height:78px;border-radius:50%;border:5px solid #fff;background:#fff;box-shadow:inset 0 0 0 4px #000;padding:0}
+.shutter:active{transform:scale(.92);background:#ddd}
+.camdone{background:var(--green);color:#fff;border:0;border-radius:14px;padding:0 12px;height:58px;font-weight:700;font-size:13px;line-height:1.15;max-width:110px}
+.camdone.re{background:#475569}
+.camflash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:26;transition:opacity .12s}
+.camflash.on{opacity:.7;transition:none}
+.camsaving{font-size:12px;opacity:.85;text-align:center;margin-top:6px;min-height:15px}
 </style>
 </head>
 <body>
@@ -109,6 +133,28 @@ select{font:inherit;padding:8px;border-radius:10px;border:1px solid var(--line);
     <button id="vClose" style="background:#fff">Fechar</button>
   </div>
 </div>
+<div class="camv" id="cam">
+  <div class="camtop">
+    <button class="cbtn" id="camClose" aria-label="Fechar câmera">✕</button>
+    <div class="ct"><b id="camSub"></b><small id="camDesc"></small></div>
+    <button class="cbtn" id="camTorch" style="display:none" aria-label="Lanterna">⚡</button>
+  </div>
+  <video id="camVideo" playsinline muted autoplay></video>
+  <div class="cambot">
+    <div class="camnav">
+      <button class="cbtn" id="camPrev" aria-label="Subnível anterior">◀</button>
+      <div class="sub" id="camPos"></div>
+      <button class="cbtn" id="camNext" aria-label="Próximo subnível">▶</button>
+    </div>
+    <div class="camrow">
+      <div class="camthumb" id="camThumb"><span id="camCount">0</span></div>
+      <button class="shutter" id="camShot" aria-label="Tirar foto"></button>
+      <button class="camdone" id="camDone">✓ Concluir e próximo</button>
+    </div>
+    <div class="camsaving" id="camSaving"></div>
+  </div>
+</div>
+<div class="camflash" id="camFlash"></div>
 <div class="toast" id="toast"></div>
 <div class="busy" id="busy"><div id="busyTxt">Aguarde…</div></div>
 
@@ -166,7 +212,7 @@ let assets = [];   // [{code, area, short, subs:[...]}]
 let byCode = {};
 let status = {};   // "ATIVO|SUB" -> timestamp de conclusão
 let counts = {};   // "ATIVO|SUB" -> nº de fotos
-let settings = {maxPx:0, quality:0.85};
+let settings = {maxPx:0, quality:0.85, camMode:'rapida'};
 let customDesc = {}; // descrições vindas de lista importada
 function subDesc(code, sub){
   return customDesc[K(code,sub)] || DESC.subs[K(code,sub)] || (sub==='GERAL' ? 'Ativo inteiro (sem subnível)' : '');
@@ -227,7 +273,7 @@ function go(v, code){
   render(); window.scrollTo(0,0);
 }
 $('back').onclick = () => history.back();
-window.addEventListener('popstate', () => { if (view==='asset') go('home'); });
+window.addEventListener('popstate', () => { if (cam.open){ closeCam(); return; } if ($('viewer').classList.contains('on')){ $('vClose').onclick(); } if (view==='asset') go('home'); });
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
 
 function render(){
@@ -353,7 +399,11 @@ function renderSave(){
     <div class="grp">Configurações</div>
     <div class="card"><label class="opt">Tamanho das fotos: <select id="maxPx">
       ${[[0,'Original (maior qualidade)'],[2560,'Grande (2560 px)'],[1920,'Médio (1920 px)'],[1280,'Pequeno (1280 px)']].map(([v,t])=>`<option value="${v}" ${settings.maxPx==v?'selected':''}>${t}</option>`).join('')}
-      </select></label><div class="note">Fotos menores ocupam menos espaço do celular.</div><div class="note" id="quota" style="margin-top:6px"></div></div>
+      </select></label><div class="note">Fotos menores ocupam menos espaço do celular.</div>
+      <label class="opt" style="margin-top:8px">Câmera: <select id="camMode">
+        <option value="rapida" ${settings.camMode!=='sistema'?'selected':''}>Rápida – fotos em sequência</option>
+        <option value="sistema" ${settings.camMode==='sistema'?'selected':''}>Do sistema (com OK/Repetir)</option>
+      </select></label><div class="note">A rápida salva cada foto ao tocar no botão, sem confirmação, e permite passar ao próximo subnível sem fechar a câmera.</div><div class="note" id="quota" style="margin-top:6px"></div></div>
     <button class="btn" id="impList"><span style="font-size:22px">📥</span><span>Importar nova lista de ativos (CSV/TXT)<small>Uma linha por item, ex.: COSB-…-AL_2313SA_01-BAS001;BASE DO ROLO (descrição opcional após “;”). Fotos e status existentes são mantidos.</small></span></button>
     <button class="btn" id="resetList"><span style="font-size:22px">↩️</span><span>Voltar para a lista padrão (Sexto Nível)</span></button>
     <button class="btn" id="wipe" style="color:var(--red)"><span style="font-size:22px">🗑️</span><span>Apagar todas as fotos e status do app<small>Faça o download antes!</small></span></button>`;
@@ -362,6 +412,7 @@ function renderSave(){
   $('zipAll').onclick = ()=>exportZip(null);
   $('zipOne').onclick = ()=>exportZip($('oneSel').value);
   $('csv').onclick = ()=>download(new Blob(['﻿'+statusCSV()],{type:'text/csv'}), `status_ativos_${stamp()}.csv`);
+  $('camMode').onchange = async e=>{ settings.camMode = e.target.value; await kvSet('settings', settings); toast('Configuração salva'); };
   $('maxPx').onchange = async e=>{ settings.maxPx = +e.target.value; await kvSet('settings', settings); toast('Configuração salva'); };
   $('impList').onclick = ()=>$('listIn').click();
   $('resetList').onclick = async ()=>{ if(!confirm('Usar a lista padrão novamente?'))return; await kvSet('list', null); buildStructure(DEFAULT_LIST); mergeOrphans(); toast('Lista padrão restaurada'); render(); };
@@ -385,7 +436,7 @@ async function toggleAll(a){
 }
 
 let target = null;
-function pick(kind, code, sub){ target = {code, sub}; const inp = kind==='cam'?$('camIn'):$('galIn'); inp.value=''; inp.click(); }
+function pick(kind, code, sub){ if (kind==='cam') return openCam(code, sub); target = {code, sub}; const inp = $('galIn'); inp.value=''; inp.click(); }
 $('camIn').onchange = e => addFiles(e.target.files);
 $('galIn').onchange = e => addFiles(e.target.files);
 
@@ -418,6 +469,114 @@ function resize(img, max, q){
   c.getContext('2d').drawImage(img,0,0,c.width,c.height);
   return new Promise(res=>c.toBlob(b=>res(b),'image/jpeg',q));
 }
+
+/* ======================= CÂMERA CONTÍNUA ======================= */
+// Câmera dentro do app: cada toque no botão salva a foto na hora (sem OK/Repetir).
+const cam = {open:false, stream:null, track:null, code:null, subs:[], i:0, queue:Promise.resolve(), pending:0, torch:false, wake:null, thumbUrl:null};
+function camSupported(){ return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && window.isSecureContext; }
+function nativeCam(code, sub){ target = {code, sub}; const inp=$('camIn'); inp.value=''; inp.click(); }
+
+async function openCam(code, sub){
+  if (settings.camMode === 'sistema' || !camSupported()) return nativeCam(code, sub);
+  try{
+    cam.stream = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{ideal:'environment'}, width:{ideal:4096}, height:{ideal:3072}}});
+  }catch(e){
+    toast('Câmera rápida indisponível – usando a câmera do sistema', 3000);
+    return nativeCam(code, sub);
+  }
+  const a = byCode[code];
+  cam.code = code; cam.subs = [...a.subs].sort((x,y)=>x.localeCompare(y)); cam.i = Math.max(0, cam.subs.indexOf(sub));
+  cam.track = cam.stream.getVideoTracks()[0]; cam.torch = false;
+  const caps = cam.track.getCapabilities ? cam.track.getCapabilities() : {};
+  try{ if (caps.focusMode && caps.focusMode.includes('continuous')) await cam.track.applyConstraints({advanced:[{focusMode:'continuous'}]}); }catch(e){}
+  $('camTorch').style.display = caps.torch ? '' : 'none'; $('camTorch').classList.remove('on');
+  const v = $('camVideo'); v.srcObject = cam.stream; try{ await v.play(); }catch(e){}
+  cam.open = true; $('cam').classList.add('on'); history.pushState({cam:1},'');
+  try{ if (navigator.wakeLock) cam.wake = await navigator.wakeLock.request('screen'); }catch(e){}
+  setCamThumb(null); updateCamUI(); lastThumbOf(code, cam.subs[cam.i]);
+}
+function stopStream(){
+  if (cam.stream) cam.stream.getTracks().forEach(t=>t.stop());
+  cam.stream = null; cam.track = null; $('camVideo').srcObject = null;
+  if (cam.wake){ cam.wake.release().catch(()=>{}); cam.wake = null; }
+}
+async function closeCam(){
+  if (!cam.open) return;
+  cam.open = false; stopStream(); $('cam').classList.remove('on');
+  if (cam.pending) busy(true, 'Salvando fotos…');
+  await cam.queue; busy(false); setCamThumb(null); render();
+}
+function updateCamUI(){
+  const sub = cam.subs[cam.i], k = K(cam.code, sub), done = !!status[k];
+  const a = byCode[cam.code];
+  $('camSub').textContent = (a ? a.short+' / ' : '') + sub + (done ? '  ✓' : '');
+  $('camDesc').textContent = subDesc(cam.code, sub) || cam.code;
+  const left = cam.subs.filter(s=>!status[K(cam.code,s)]).length;
+  $('camPos').textContent = `${cam.i+1} de ${cam.subs.length} · ${left} pendente(s)`;
+  $('camCount').textContent = counts[k]||0;
+  $('camPrev').disabled = cam.subs.length<2; $('camNext').disabled = cam.subs.length<2;
+  const d = $('camDone');
+  if (done){ d.textContent = '↺ Reabrir'; d.classList.add('re'); } else { d.textContent = '✓ Concluir e próximo'; d.classList.remove('re'); }
+  $('camSaving').textContent = cam.pending ? `Salvando ${cam.pending} foto(s)…` : '';
+}
+function setCamThumb(blob){
+  if (cam.thumbUrl) URL.revokeObjectURL(cam.thumbUrl);
+  cam.thumbUrl = blob ? URL.createObjectURL(blob) : null;
+  $('camThumb').style.backgroundImage = cam.thumbUrl ? `url(${cam.thumbUrl})` : 'none';
+}
+async function lastThumbOf(code, sub){
+  if (!counts[K(code,sub)]) return setCamThumb(null);
+  const list = await tx('photos','readonly',s=>s.index('key').getAll(K(code,sub)));
+  if (cam.open && cam.code===code && cam.subs[cam.i]===sub){ const ph = list[list.length-1]; setCamThumb(ph ? (ph.thumb||ph.blob) : null); }
+}
+function camGo(delta){
+  cam.i = (cam.i + delta + cam.subs.length) % cam.subs.length;
+  setCamThumb(null); updateCamUI(); lastThumbOf(cam.code, cam.subs[cam.i]);
+}
+function canvasBlob(c, q){ return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('falha ao gerar JPEG')),'image/jpeg',q)); }
+
+function shoot(){
+  const v = $('camVideo'); if (!cam.open || !v.videoWidth) return;
+  const w = v.videoWidth, h = v.videoHeight;
+  const r = settings.maxPx ? Math.min(1, settings.maxPx/Math.max(w,h)) : 1;
+  const c = document.createElement('canvas'); c.width = Math.round(w*r); c.height = Math.round(h*r);
+  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+  const tr = 240/Math.max(w,h), t = document.createElement('canvas'); t.width = Math.round(w*tr); t.height = Math.round(h*tr);
+  t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+  const code = cam.code, sub = cam.subs[cam.i], k = K(code, sub);
+  const n = (counts[k]||0) + 1; counts[k] = n;
+  const name = `${safe(sub)}_${stamp()}_${String(n).padStart(2,'0')}.jpg`, ts = Date.now();
+  // feedback imediato
+  const f = $('camFlash'); f.classList.add('on'); setTimeout(()=>f.classList.remove('on'), 60);
+  if (navigator.vibrate) navigator.vibrate(30);
+  const pBlob = canvasBlob(c, 0.92), pThumb = canvasBlob(t, 0.7);
+  pThumb.then(b=>{ if (cam.open && cam.code===code && cam.subs[cam.i]===sub) setCamThumb(b); }).catch(()=>{});
+  cam.pending++; updateCamUI();
+  cam.queue = cam.queue.then(async ()=>{
+    const [blob, thumb] = await Promise.all([pBlob, pThumb]); c.width = 0;
+    await tx('photos','readwrite',s=>s.add({key:k, asset:code, sub, name, ts, blob, thumb}));
+  }).catch(err=>{ counts[k] = Math.max(0,(counts[k]||1)-1); alert('Erro ao salvar a foto: '+err.message); })
+    .finally(()=>{ cam.pending--; if (cam.open) updateCamUI(); });
+}
+async function camDoneNext(){
+  const k = K(cam.code, cam.subs[cam.i]);
+  if (status[k]){ delete status[k]; await kvSet('status', status); return updateCamUI(); }
+  status[k] = Date.now(); await kvSet('status', status);
+  const nxt = [...cam.subs.keys()].map(j=>(cam.i+1+j)%cam.subs.length).find(j=>!status[K(cam.code,cam.subs[j])]);
+  if (nxt === undefined){ toast('✅ Todos os subníveis deste ativo concluídos', 3000); history.back(); return; }
+  cam.i = nxt; setCamThumb(null); updateCamUI(); lastThumbOf(cam.code, cam.subs[cam.i]);
+  toast('Próximo: '+cam.subs[cam.i], 1200);
+}
+$('camShot').onclick = shoot;
+$('camPrev').onclick = ()=>camGo(-1);
+$('camNext').onclick = ()=>camGo(1);
+$('camDone').onclick = camDoneNext;
+$('camClose').onclick = ()=>history.back();
+$('camTorch').onclick = async ()=>{
+  if (!cam.track) return; cam.torch = !cam.torch;
+  try{ await cam.track.applyConstraints({advanced:[{torch:cam.torch}]}); $('camTorch').classList.toggle('on', cam.torch); }catch(e){ cam.torch=false; }
+};
+document.addEventListener('visibilitychange', ()=>{ if (document.hidden && cam.open) history.back(); });
 
 let viewing = null;
 function openViewer(ph){
