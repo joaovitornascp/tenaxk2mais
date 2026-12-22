@@ -40,6 +40,9 @@ input[type=search]{width:100%;padding:11px 12px;border:1px solid var(--line);bor
 .pill{display:inline-block;font-size:11px;font-weight:700;border-radius:20px;padding:2px 8px}
 .pill.ok{background:var(--greenbg);color:var(--green)}
 .pill.pen{background:var(--orangebg);color:var(--orange)}
+.pill.na{background:#e2e8f0;color:#475569}
+.nabtn{border:1px solid #cbd5e1;background:#fff;color:#475569;border-radius:20px;font-size:11px;font-weight:700;padding:2px 9px;margin-left:4px}
+.item.isna{opacity:.6}
 .item{padding:10px 12px}
 .item.done{background:#f6fdf8;border-color:#bfe8cc}
 .irow{display:flex;align-items:center;gap:10px}
@@ -144,6 +147,7 @@ select{font:inherit;padding:8px;border-radius:10px;border:1px solid var(--line);
     <div class="camnav">
       <button class="cbtn" id="camPrev" aria-label="Subnível anterior">◀</button>
       <div class="sub" id="camPos"></div>
+      <button class="cbtn" id="camNA" aria-label="Não se aplica" style="font-size:13px">N/A</button>
       <button class="cbtn" id="camNext" aria-label="Próximo subnível">▶</button>
     </div>
     <div class="camrow">
@@ -343,10 +347,10 @@ async function renderAsset(){
   const subs = [...a.subs].sort((x,y)=> (!!status[K(a.code,x)] - !!status[K(a.code,y)]) || x.localeCompare(y));
   for (const s of subs){
     const k = K(a.code,s), done = !!status[k], n = counts[k]||0;
-    h += `<div class="card item ${done?'done':''}" data-s="${esc(s)}">
+    h += `<div class="card item ${done?'done':''} ${status[k]==='NA'?'isna':''}" data-s="${esc(s)}">
       <div class="irow">
         <button class="chk" data-act="chk" aria-label="Marcar concluído">${done?'✓':''}</button>
-        <div class="iname"><b>${esc(s)}</b>${subDesc(a.code,s)?`<div class="desc">${esc(subDesc(a.code,s))}</div>`:''}<small>${n} foto(s) · ${done?'<span class="pill ok">Concluído</span>':'<span class="pill pen">Pendente</span>'}</small></div>
+        <div class="iname"><b>${esc(s)}</b>${subDesc(a.code,s)?`<div class="desc">${esc(subDesc(a.code,s))}</div>`:''}<small>${n} foto(s) · ${status[k]==='NA'?'<span class="pill na">Não se aplica</span>':done?'<span class="pill ok">Concluído</span>':'<span class="pill pen">Pendente</span>'}<button class="nabtn" data-act="na">${status[k]==='NA'?'desfazer N/A':'N/A'}</button></small></div>
         <button class="gal" data-act="gal" aria-label="Da galeria">🖼️</button>
         <button class="cam" data-act="cam">📷 Foto</button>
       </div>
@@ -357,6 +361,7 @@ async function renderAsset(){
   main.querySelectorAll('.item').forEach(el=>{
     const s = el.dataset.s;
     el.querySelector('[data-act=chk]').onclick = ()=>toggleDone(a.code, s);
+    el.querySelector('[data-act=na]').onclick = ()=>toggleNA(a.code, s);
     el.querySelector('[data-act=cam]').onclick = ()=>pick('cam', a.code, s);
     el.querySelector('[data-act=gal]').onclick = ()=>pick('gal', a.code, s);
   });
@@ -437,6 +442,12 @@ async function toggleDone(code, sub){
   if (status[k]) delete status[k]; else status[k] = Date.now();
   await kvSet('status', status);
   render();
+}
+// N/A = item do padrão que não existe neste equipamento (conta como resolvido)
+async function toggleNA(code, sub){
+  const k = K(code,sub);
+  if (status[k]==='NA') delete status[k]; else status[k] = 'NA';
+  await kvSet('status', status); render();
 }
 async function toggleAll(a){
   const p = assetProgress(a);
@@ -553,7 +564,7 @@ async function closeCam(){
 function updateCamUI(){
   const sub = cam.subs[cam.i], k = K(cam.code, sub), done = !!status[k];
   const a = byCode[cam.code];
-  $('camSub').textContent = (a ? a.short+' / ' : '') + sub + (done ? '  ✓' : '');
+  $('camSub').textContent = (a ? a.short+' / ' : '') + sub + (status[k]==='NA' ? '  (N/A)' : done ? '  ✓' : '');
   $('camDesc').textContent = subDesc(cam.code, sub) || cam.code;
   const left = cam.subs.filter(s=>!status[K(cam.code,s)]).length;
   $('camPos').textContent = `${cam.i+1} de ${cam.subs.length} · ${left} pendente(s)`;
@@ -602,10 +613,10 @@ function shoot(){
   }).catch(err=>{ counts[k] = Math.max(0,(counts[k]||1)-1); alert('Erro ao salvar a foto: '+err.message); })
     .finally(()=>{ cam.pending--; if (cam.open) updateCamUI(); });
 }
-async function camDoneNext(){
+async function camDoneNext(mode){
   const k = K(cam.code, cam.subs[cam.i]);
-  if (status[k]){ delete status[k]; await kvSet('status', status); return updateCamUI(); }
-  status[k] = Date.now(); await kvSet('status', status);
+  if (status[k] && !(mode==='NA' && status[k]!=='NA')){ delete status[k]; await kvSet('status', status); return updateCamUI(); }
+  status[k] = mode==='NA' ? 'NA' : Date.now(); await kvSet('status', status);
   const nxt = [...cam.subs.keys()].map(j=>(cam.i+1+j)%cam.subs.length).find(j=>!status[K(cam.code,cam.subs[j])]);
   if (nxt === undefined){ toast('✅ Todos os subníveis deste ativo concluídos', 3000); history.back(); return; }
   cam.i = nxt; setCamThumb(null); updateCamUI(); lastThumbOf(cam.code, cam.subs[cam.i]);
@@ -615,6 +626,7 @@ $('camShot').onclick = shoot;
 $('camPrev').onclick = ()=>camGo(-1);
 $('camNext').onclick = ()=>camGo(1);
 $('camDone').onclick = camDoneNext;
+$('camNA').onclick = ()=>camDoneNext('NA');
 $('camClose').onclick = ()=>history.back();
 $('camTorch').onclick = async ()=>{
   if (!cam.track) return; cam.torch = !cam.torch;
@@ -665,7 +677,7 @@ function stamp(){ const d=new Date(),p=n=>String(n).padStart(2,'0'); return `${d
 function statusCSV(only){
   const rows=[['Area','Ativo','Equipamento','Subnivel','Descricao','Status','Fotos','Concluido em']];
   for (const a of assets){ if (only && a.code!==only) continue;
-    for (const s of a.subs){ const k=K(a.code,s); rows.push([a.area,a.code,assetDesc(a.code),s,subDesc(a.code,s),status[k]?'CONCLUIDO':'PENDENTE',counts[k]||0,status[k]?new Date(status[k]).toLocaleString('pt-BR'):'']); } }
+    for (const s of a.subs){ const k=K(a.code,s); rows.push([a.area,a.code,assetDesc(a.code),s,subDesc(a.code,s),status[k]==='NA'?'NAO SE APLICA':status[k]?'CONCLUIDO':'PENDENTE',counts[k]||0,status[k]&&status[k]!=='NA'?new Date(status[k]).toLocaleString('pt-BR'):'']); } }
   return rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\r\n');
 }
 function download(blob, name){
